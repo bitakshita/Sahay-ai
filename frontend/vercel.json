@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "https://sahay-ai-ocsw.onrender.com/api/status", "destination": "https://sahay-ai-ocsw.onrender.com/" }
+    { "source": "/api/:path*", "destination": "https://sahay-ai-ocsw.onrender.com/" }
   ]
 }
