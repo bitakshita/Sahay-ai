@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, Legend, ResponsiveContainer } from 'recharts'
 import { Volume2 } from 'lucide-react'
-import { api } from './api'
+import { api, explain } from './api'
 import { speak } from './voice'
 import { Button, Field, Modal, Notice, PageIntro, Stat, inr, labelize } from './ui'
 const COLORS = ['#496B55', '#6E8B78', '#8C4E3A', '#C98770', '#A8B8A6', '#5E6158', '#D7CBBF']
@@ -23,8 +23,7 @@ function Transactions({ rows }) {
 }
 export function Finances({ sum, onChange, preset }) {
   const [f, setF] = useState({ kind: 'expense', category: 'groceries', amount: '' })
-              {CATS.map(c => <option key={c} value={c}>{labelize(c)}</option>)}
-          const [note, setNote] = useState('')
+  const [note, setNote] = useState('')
   const [err, setErr] = useState('')
   const [ask, setAsk] = useState(false)
   useEffect(() => { if (preset?.kind) setF(s => ({ ...s, kind: preset.kind })) }, [preset])
@@ -50,11 +49,11 @@ export function Finances({ sum, onChange, preset }) {
       <Stat label="Total expenses" value={inr(sum.expense)} note="This month" />
       <Stat label="Available balance" value={inr(sum.balance)} note="Income minus expenses" />
     </section>
-     <p className="muted">{sum.demo_count} demo entries · {sum.recorded_count} entries recorded by you. Insights compare both kinds.</p>
+    <p className="muted">{sum.demo_count} demo entries · {sum.recorded_count} entries recorded by you. Insights compare both kinds.</p>
     {sum.insight && <Notice title="This month">{sum.insight}</Notice>}
     {note && <Notice tone="good" title={note} />}
     {err && <Notice tone="caution" title="Something needs attention">{err}</Notice>}
-<section className="card">
+    <section className="card">
       <h2>Expenses by category</h2>
       {sum.by_category.length === 0 ? <p className="empty">No expenses recorded this month.</p> : <div className="chart">
         <ResponsiveContainer>
@@ -96,7 +95,7 @@ export function Finances({ sum, onChange, preset }) {
           <select className="field" value={f.category} onChange={e => setF({ ...f, category: e.target.value })}>
             {CATS.map(c => <option key={c} value={c}>{labelize(c)}</option>)}
           </select>
-          </Field>
+        </Field>
         <Field label="Amount">
           <input id="amount" className="field" type="number" inputMode="decimal" min="0" placeholder="0" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} />
         </Field>
@@ -111,71 +110,102 @@ export function Finances({ sum, onChange, preset }) {
         <Button variant="danger" onClick={wipe}>Delete everything</Button>
         <Button variant="ghost" onClick={() => setAsk(false)}>Keep my entries</Button>
       </div>
-      </Modal>}
+    </Modal>}
   </div>
 }
+
+// ---------------------------------------------------------------- Tax and Government schemes
+const Problem = ({ title, msg, retry }) => <div className="stack">
+  <Notice tone="caution" title={title}>{msg}</Notice>
+  {retry && <div><Button variant="secondary" onClick={retry}>Try again</Button></div>}
+</div>
+
 export function Tax() {
   const [f, setF] = useState({ age: '', pension: '', fd: '', other: '' })
   const [res, setRes] = useState(null)
   const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
   const go = async e => {
-    e.preventDefault(); setErr('')
+    e.preventDefault()
+    setErr(''); setRes(null); setBusy(true)
     try {
       setRes(await api.post('/api/tax/estimate', {
-        age: f.age ? +f.age : null, pension_annual: f.pension ? +f.pension : null,
-        fd_interest_annual: f.fd ? +f.fd : null, other_income_annual: +f.other || 0,
+        age: f.age ? Math.floor(+f.age) : null,
+        pension_annual: f.pension ? +f.pension : null,
+        fd_interest_annual: f.fd ? +f.fd : null,
+        other_income_annual: +f.other || 0,
       }))
-    } catch (ex) { setErr('The estimate could not be prepared. ' + ex.message) }
+    } catch (x) { setErr(explain(x)) }
+    finally { setBusy(false) }
   }
-  const L = (t, k) => <Field label={t}><input className="field" type="number" inputMode="numeric" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /></Field>
-  return <section className="card" aria-labelledby="tax-title">
-    <h2 id="tax-title">Tax estimate</h2>
-    <p className="lede">Illustrative only. Confirm the result on the official income tax website.</p>
-    <form onSubmit={go} className="form-grid split" style={{ marginTop: '1rem' }}>
-      {L('Your age', 'age')}{L('Pension in a year (₹)', 'pension')}{L('FD interest in a year (₹)', 'fd')}{L('Other income in a year (₹, optional)', 'other')}
-      <Button type="submit">Show estimate</Button>
-    </form>
-    {err && <div style={{ marginTop: '1rem' }}><Notice tone="caution" title="Could not estimate">{err}</Notice></div>}
-    {res?.missing && <div style={{ marginTop: '1rem' }}><Notice tone="caution" title="A few details are missing">Please add: {res.missing.join(', ')}.</Notice></div>}
-    {res?.new_regime && <div className="stack" style={{ marginTop: '1rem' }}>
-      <Notice tone="caution" title={res.status}>Financial year in file: {res.fy}. Verified on: {res.verified_on || 'not yet'}.</Notice>
-      <div className="stats">
-        <Stat label="New regime tax" value={inr(res.new_regime.tax_with_cess)} note={`Taxable income ${inr(res.new_regime.taxable_income)}`} />
-        <Stat label="Old regime tax" value={inr(res.old_regime.tax_with_cess)} note={`Taxable income ${inr(res.old_regime.taxable_income)}`} />
-      </div>
-      <div>
-        <p className="tx-title">Assumptions</p>
-        <ul>{res.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
-      </div>
-      <a href={res.official_link} target="_blank" rel="noreferrer">Official site: incometax.gov.in</a>
-    </div>}
-  </section>
-}
-export function Govt() {
-  const [err, setErr] = useState('')
-  useEffect(() => { api.get('/api/schemes').then(setD).catch(e => setErr(e.message)) }, [])
-  return <div className="stack" id="schemes">
+  const num = (label, k) => <Field label={label}>
+    <input className="field" type="number" min="0" inputMode="numeric" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} />
+  </Field>
+  return <div className="stack">
+    <PageIntro title="Tax assistant">An illustrative estimate for a pensioner. It is not tax advice, so please confirm on the official site.</PageIntro>
     <section className="card">
-      <h2>Government schemes</h2>
-      <p className="lede">Information from Sahay’s scheme file. Check each official website before you rely on it.</p>
+      <h2>Tax estimate (illustrative)</h2>
+      <form onSubmit={go} className="stack" style={{ marginTop: '.9rem' }}>
+        {num('Your age', 'age')}
+        {num('Pension in a year (₹)', 'pension')}
+        {num('FD interest in a year (₹)', 'fd')}
+        {num('Other income in a year (₹, optional)', 'other')}
+        <div><Button type="submit" disabled={busy}>{busy ? 'Working' : 'Show estimate'}</Button></div>
+      </form>
     </section>
-    {err && <Notice tone="caution" title="Schemes could not be loaded">{err}</Notice>}
-    {!d && !err && <p className="empty">Loading schemes.</p>}
-    {d?.schemes.map(s => <article key={s.name} className="card">
-      <h3 style={{ fontSize: '1.25rem', fontWeight: 600 }}>{s.name}</h3>
-      <p className="muted">{s.level} · {s.category}</p>
-      <p style={{ marginTop: '.6rem' }}>{s.summary}</p>
-      <dl className="defs" style={{ marginTop: '.9rem' }}>
-        {s.eligibility && <div><dt>Who it is for</dt><dd>{s.eligibility}</dd></div>}
-        {s.documents && <div><dt>Documents usually needed</dt><dd>{s.documents}</dd></div>}
-        {s.how_to_apply && <div><dt>How to apply</dt><dd>{s.how_to_apply}</dd></div>}
-      </dl>
-      <p className="muted" style={{ marginTop: '.8rem' }}>{s.verified_on ? `Last verified: ${s.verified_on}` : 'Not yet verified. Check the official website before you rely on this.'}</p>
-      <p style={{ marginTop: '.45rem' }}><a href={s.official_link} target="_blank" rel="noreferrer">Official website</a></p>
-    </article>)}
-    {d?.note && <p className="muted">{d.note}</p>}
+    {err && <Problem title="The estimate could not be made" msg={err} />}
+    {res?.missing && <Notice tone="caution" title="A little more information is needed">Please fill in: {res.missing.map(labelize).join(', ')}.</Notice>}
+    {res?.new_regime && <>
+      <Notice tone="caution" title="Not yet verified">
+        {res.status} Financial year in file: {res.fy}. Checked by Claude on: {res.checked_on || 'not recorded'}. Verified by you: {res.verified_on || 'not yet'}.
+      </Notice>
+      <section className="stats" aria-label="Estimated tax">
+        <Stat label="New regime" value={inr(res.new_regime.tax_with_cess)} note={`Taxable income ${inr(res.new_regime.taxable_income)}`} />
+        <Stat label="Old regime" value={inr(res.old_regime.tax_with_cess)} note={`Taxable income ${inr(res.old_regime.taxable_income)}`} />
+      </section>
+      <section className="card">
+        <h2>What this estimate leaves out</h2>
+        <ul style={{ marginTop: '.6rem' }}>{res.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
+      </section>
+      {res.tips?.length > 0 && <section className="card">
+        <h2>Good to know for senior citizens</h2>
+        <ul style={{ marginTop: '.6rem' }}>{res.tips.map(t => <li key={t.id}>{t.text} <span className="muted">({t.confidence})</span></li>)}</ul>
+      </section>}
+      <p><a href={res.official_link} target="_blank" rel="noreferrer">Official site: incometax.gov.in</a></p>
+    </>}
+    <p className="muted">You can also ask by voice in Talk to Sahay, for example: “FD ke interest par tax lagta hai kya?”</p>
   </div>
 }
+
+export function Govt() {
+  const [d, setD] = useState(null)
+  const [err, setErr] = useState('')
+  const [loading, setLoading] = useState(true)
+  const load = () => {
+    setLoading(true); setErr('')
+    api.get('/api/schemes').then(setD).catch(e => setErr(explain(e))).finally(() => setLoading(false))
+  }
+  useEffect(() => { load() }, [])
+  if (loading) return <p className="empty">Loading schemes…</p>
+  if (err) return <Problem title="Schemes could not be loaded" msg={err} retry={load} />
+  if (!d?.schemes?.length) return <Problem title="No schemes found" msg="The schemes.json file has no schemes in it." retry={load} />
+  return <div className="stack">
+    <PageIntro title="Government guide">Schemes that may help senior citizens. Always confirm details on the official website.</PageIntro>
+    {d.schemes.map(s => <section className="card" key={s.id || s.name}>
+      <h2>{s.name}</h2>
+      <p className="lede">{s.summary}</p>
+      {s.facts?.length > 0 && <ul style={{ marginTop: '.6rem' }}>{s.facts.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+      <p className="muted" style={{ marginTop: '.6rem' }}>{s.level} · {s.category}</p>
+      <p className="muted">
+        {s.verified_on ? `Verified by you on ${s.verified_on}.` : 'Not yet verified by you. Please check the official site.'}
+        {s.checked_on && ` Claude checked on ${s.checked_on} against: ${s.checked_against}.`}
+      </p>
+      <p style={{ marginTop: '.6rem' }}><a href={s.official_link} target="_blank" rel="noreferrer">Official website</a></p>
+    </section>)}
+    {d.note && <p className="muted">{d.note}</p>}
+  </div>
+}
+
 export function Safety({ lang, fam, setFam }) {
   const [t, setT] = useState('')
   const [r, setR] = useState(null)
@@ -188,7 +218,7 @@ export function Safety({ lang, fam, setFam }) {
     finally { setBusy(false) }
   }
   const readOut = () => speak([r.risk_label, ...r.flags, ...r.verify_steps].join(' '), lang)
-   const shared = [['summary', 'Monthly summary'], ['reminders', 'Important reminders'], ['alerts', 'Safety alerts']].filter(([k]) => fam[k])
+  const shared = [['summary', 'Monthly summary'], ['reminders', 'Important reminders'], ['alerts', 'Safety alerts']].filter(([k]) => fam[k])
   return <div className="stack">
     <PageIntro title="Family and safety">Choose what a trusted person may see, and ask Sahay to explain a message in plain language.</PageIntro>
     <section className="card">
@@ -218,7 +248,7 @@ export function Safety({ lang, fam, setFam }) {
           {r.flags.length > 0 && <div><p className="tx-title">What stood out</p><ul>{r.flags.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
           <div><p className="tx-title">Safe next steps</p><ol>{r.verify_steps.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
           <p className="muted">{r.disclaimer}</p>
-           <div><Button variant="secondary" onClick={readOut}><Volume2 size={18} aria-hidden="true" /> Read aloud</Button></div>
+          <div><Button variant="secondary" onClick={readOut}><Volume2 size={18} aria-hidden="true" /> Read aloud</Button></div>
         </div>}
       </div>
     </section>
@@ -227,5 +257,3 @@ export function Safety({ lang, fam, setFam }) {
 export function TransactionsPreview({ rows }) {
   return <Transactions rows={rows} />
 }
-
-      

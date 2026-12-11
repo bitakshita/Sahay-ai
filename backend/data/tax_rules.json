@@ -1,99 +1,31 @@
 {
- "fy": "2026-27",
- "verified_on": null,
- "status": "UNVERIFIED sample values (slabs reported unchanged for FY 2026-27; 80TTB-type limit reported Rs 1 lakh) - confirm on incometax.gov.in before showing anyone",
- "cess": 0.04,
- "new": {
-  "slabs": [
-   [
-    400000,
-    0
-   ],
-   [
-    800000,
-    0.05
-   ],
-   [
-    1200000,
-    0.1
-   ],
-   [
-    1600000,
-    0.15
-   ],
-   [
-    2000000,
-    0.2
-   ],
-   [
-    2400000,
-    0.25
-   ],
-   [
-    null,
-    0.3
-   ]
-  ],
-  "std_deduction": 75000,
-  "rebate_limit": 1200000,
-  "rebate_max": 60000
- },
- "old": {
-  "slabs_by_age": {
-   "below60": [
-    [
-     250000,
-     0
-    ],
-    [
-     500000,
-     0.05
-    ],
-    [
-     1000000,
-     0.2
-    ],
-    [
-     null,
-     0.3
-    ]
-   ],
-   "60to79": [
-    [
-     300000,
-     0
-    ],
-    [
-     500000,
-     0.05
-    ],
-    [
-     1000000,
-     0.2
-    ],
-    [
-     null,
-     0.3
-    ]
-   ],
-   "80plus": [
-    [
-     500000,
-     0
-    ],
-    [
-     1000000,
-     0.2
-    ],
-    [
-     null,
-     0.3
-    ]
-   ]
+  "fy": "2026-27",
+  "act": "Income-tax Act, 2025 (in force from 1 April 2026; section numbers differ from the old 1961 Act)",
+  "verified_on": null,
+  "checked_on": "2026-12-10",
+  "status": "Slabs match several published guides for FY 2026-27 (Budget 2026 left them unchanged). Not yet confirmed by you on incometax.gov.in.",
+  "cess": 0.04,
+  "new": {
+    "slabs": [[400000,0],[800000,0.05],[1200000,0.10],[1600000,0.15],[2000000,0.20],[2400000,0.25],[null,0.30]],
+    "std_deduction": 75000, "rebate_limit": 1200000, "rebate_max": 60000, "marginal_relief": true
   },
-  "std_deduction": 50000,
-  "rebate_limit": 500000,
-  "rebate_max": 12500,
-  "sec_80ttb_max": 100000
- }
+  "old": {
+    "slabs_by_age": {
+      "below60": [[250000,0],[500000,0.05],[1000000,0.20],[null,0.30]],
+      "60to79":  [[300000,0],[500000,0.05],[1000000,0.20],[null,0.30]],
+      "80plus":  [[500000,0],[1000000,0.20],[null,0.30]]
+    },
+    "std_deduction": 50000, "rebate_limit": 500000, "rebate_max": 12500, "sec_80ttb_max": 50000
+  },
+  "tips": [
+    {"id": "tds_fd",
+     "text": "A bank does not cut TDS on FD/RD interest of a senior citizen up to Rs 1,00,000 a year (earlier Rs 50,000). This is only about TDS. The interest is still income and must be shown in the return.",
+     "source": "Business Standard explainer on Budget 2025", "confidence": "secondary source - verify"},
+    {"id": "form121",
+     "text": "From April 2026, Form 15H is reported to be replaced by Form 121 for asking the bank for 'nil TDS'.",
+     "source": "Taxscan, Bajaj General Insurance blog", "confidence": "reported by secondary sources - verify"},
+    {"id": "80ttb",
+     "text": "Old regime only: deduction up to Rs 50,000 on interest from savings, FD and post-office deposits (Section 80TTB; Section 153 in the new Act). A few articles say Rs 1 lakh - please check the official site before trusting either number.",
+     "source": "Income Tax Department pages, ABSLI, Motilal Oswal", "confidence": "sources conflict - verify"}
+  ]
 }
